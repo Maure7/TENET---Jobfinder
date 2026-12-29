@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "TENET — preenchimento de candidaturas",
+  "version": "0.4.0",
+  "description": "Abre as vagas do painel TENET e preenche os formulários. Nunca clica em Enviar: isso é sempre você.",
+  "permissions": [
+    "tabs",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "core.js",
+        "cat.js",
+        "card.js",
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "exclude_matches": [
+        "*://linkedin.com/*",
+        "*://*.linkedin.com/*"
+      ]
+    }
+  ],
+  "action": {
+    "default_title": "TENET",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

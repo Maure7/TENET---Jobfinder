@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bg: #1b1826; --card: #262235; --fg: #eeeaf6; --muted: #b0aac1; --line: rgb(255 255 255 / .13); --hover: #322d45; --ok: #4ade80; --bad: #fb7185; --a1: #a78bfa; --a2: #6d28d9; --afg: #fff; --at: #c4b1ff; }
+  [data-accent="red"] { --a1: #ff5a6e; --a2: #c81e4a; --at: #ff9aa6; }
+  [data-accent="blue"] { --a1: #5ea8ff; --a2: #1d4ed8; --at: #93c4ff; }
+  [data-accent="lime"] { --a1: #d4f53c; --a2: #5fa30f; --afg: #18210a; --at: #c5ec2e; }
+  [data-mode="light"] { --bg: #f1eef9; --card: #fff; --fg: #1b1826; --muted: #5f5a70; --line: rgb(27 24 38 / .13); --hover: #f7f5fd; --ok: #15803d; --bad: #be123c; --at: var(--a2); }
+  [data-mode="light"][data-accent="lime"] { --at: #4a7f08; }
+  * { box-sizing: border-box; }
+  .g2 { border-radius: var(--r); }
+  @supports (corner-shape: squircle) { .g2 { corner-shape: squircle; border-radius: calc(var(--r) * 1.7); } }
+  body { width: 316px; margin: 0; padding: 12px; font: 14px/1.45 Figtree, system-ui, sans-serif; color: var(--fg); background: var(--bg); display: flex; flex-direction: column; gap: 10px; }
+  header { --r: 22px; display: flex; align-items: flex-end; gap: 6px; padding: 14px 8px 12px 18px; background: linear-gradient(135deg, var(--a1), var(--a2)); color: var(--afg); }
+  header div { flex: 1; min-width: 0; padding-bottom: 4px; }
+  h1 { font-size: 22px; line-height: 1.1; letter-spacing: -.01em; margin: 0 0 5px; }
+  #st { margin: 0; font-size: 13.5px; }
+  #cat { flex: none; width: 104px; height: 104px; cursor: pointer; }
+  #cat svg { width: 100%; height: 100%; overflow: visible; }
+  .cat-body, .cat-jump { transform-box: fill-box; transform-origin: 50% 100%; }
+  .cat-body { animation: float 3.2s ease-in-out infinite; }
+  .run .cat-body { animation: run .62s linear infinite; }
+  #cat:hover .cat-jump { animation: startle .72s cubic-bezier(.3, .7, .3, 1); }
+  @keyframes float { 50% { transform: translateY(-14px); } }
+  @keyframes run { 0%, 100% { transform: translate(-10px, 0) rotate(-4deg); } 25% { transform: translate(0, -34px) rotate(-1deg); } 50% { transform: translate(10px, 0) rotate(4deg); } 75% { transform: translate(0, -14px) rotate(1deg); } }
+  @keyframes startle { 12% { transform: translateY(10px) scale(1.07, .9); } 34% { transform: translateY(-70px) scale(.95, 1.08); } 42% { transform: translateY(-74px) rotate(-5deg); } 50% { transform: translateY(-74px) rotate(5deg); } 80% { transform: translateY(6px) scale(1.06, .92); } }
+  button { --r: 16px; display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px 10px 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font: inherit; text-align: left; cursor: pointer; transition: transform .2s cubic-bezier(.2, .8, .3, 1), background .16s, border-color .16s; }
+  button:hover { background: var(--hover); border-color: var(--at); transform: translateY(-2px); }
+  button:active { transform: none; }
+  button:focus-visible { outline: 2px solid var(--at); outline-offset: 2px; }
+  button b, button small { display: block; }
+  button small { color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+  .ico { --r: 12px; flex: none; width: 40px; height: 40px; display: grid; place-items: center; background: linear-gradient(135deg, var(--a1), var(--a2)); color: var(--afg); }
+  .ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  button:hover .ico svg { animation: twinkle .5s ease-in-out; }
+  @keyframes twinkle { 30% { transform: scale(.7) rotate(-15deg); } 65% { transform: scale(1.2) rotate(12deg); } }
+  #msg { --r: 14px; margin: 0; padding: 10px 13px; border: 1px solid var(--bad); background: var(--card); }
+  #msg:empty { display: none; }
+  footer { padding: 0 6px 2px; color: var(--muted); font-size: 12.5px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+  <header class="g2">
+    <div>
+      <h1>TENET</h1>
+      <p id="st" role="status">Procurando o painel…</p>
+    </div>
+    <span id="cat" aria-hidden="true"></span>
+  </header>
+  <p id="msg" class="g2" role="alert"></p>
+  <button id="fill" class="g2">
+    <span class="ico g2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16v4M17 18h4"/></svg></span>
+    <span><b>Preencher esta página</b><small>Lê o formulário aberto e responde com o seu perfil</small></span>
+  </button>
+  <button id="panel" class="g2">
+    <span class="ico g2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 12h7v8h-7zM4 16h7v4H4z"/></svg></span>
+    <span><b>Abrir o painel</b><small>Fila de vagas, e-mails e ajustes</small></span>
+  </button>
+  <footer>O TENET só preenche. Quem revisa e envia é você.</footer>
+  <script src="cat.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
