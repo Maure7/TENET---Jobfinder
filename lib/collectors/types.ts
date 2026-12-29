@@ -13,9 +13,10 @@ const lastHit = new Map<string, number>();
 /** fetch com User-Agent de navegador, timeout e pausa mínima por host (ritmo humano). */
 export async function politeFetch(url: string, minGapMs = 3000, timeoutMs = 25000): Promise<Response> {
   const host = new URL(url).host;
-  const wait = (lastHit.get(host) ?? 0) + minGapMs - Date.now();
+  // performance.now(): o relógio do PC pode ser corrigido no meio da busca, e a pausa viraria horas.
+  const wait = (lastHit.get(host) ?? -Infinity) + minGapMs - performance.now();
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  lastHit.set(host, Date.now());
+  lastHit.set(host, performance.now());
   const res = await fetch(url, {
     headers: { "User-Agent": UA, Accept: "application/json,text/html;q=0.9,*/*;q=0.8", "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8,es;q=0.7" },
     signal: AbortSignal.timeout(timeoutMs),

@@ -18,12 +18,13 @@ export function triggerRun(only: { abroad?: AbroadFocus; companies?: number[] | 
   return { started: true };
 }
 
-function due(): boolean {
+export function due(): boolean {
   const s = getSettings();
   if (!s.auto) return false;
   const last = getState<string | null>("lastRunAt", null);
   if (!last) return true;
-  return Date.now() - new Date(last).getTime() >= s.intervalHours * 3600_000;
+  const passed = Date.now() - new Date(last).getTime();
+  return passed < 0 || passed >= s.intervalHours * 3600_000; // no futuro: o relógio estava errado naquela rodada
 }
 
 /** Roda um ciclo logo após o servidor subir (se o automático estiver ligado) e depois a cada intervalo. */
