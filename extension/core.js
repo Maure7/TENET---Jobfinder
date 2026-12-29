@@ -29,6 +29,47 @@
     return el ? String(el.textContent || "").replace(/\s+/g, " ").trim() : "";
   }
 
+  const FILE_WORDS = /\b(browse|choose files?|select files?|upload( files?)?|attach( files?)?|no file (chosen|selected)|drag and drop|or drop files? here|procurar|escolher arquivos?|selecionar arquivos?|anexar( arquivos?)?|enviar arquivos?|nenhum arquivo (escolhido|selecionado)|examinar)\b|[*:.…]/gi;
+
+  /** Campo de arquivo: o texto mais perto costuma ser só "Browse". Sobe até achar o que é pedido, sem misturar com o campo vizinho. */
+  function fileLabel(el) {
+    const clean = (t) => t.replace(FILE_WORDS, " ").replace(/\s+/g, " ").trim();
+    const direct = labelFor(el);
+    if (direct !== el.getAttribute("name") && clean(direct)) return direct;
+    for (let box = el.parentElement, i = 0; i < 7 && box && box.querySelectorAll(FIELD_SEL).length <= 1; i++, box = box.parentElement) {
+      const t = textOf(withoutFields(box));
+      if (clean(t) && t.length <= 400) return clean(t) + (t.includes("*") ? " *" : "");
+    }
+    return direct;
+  }
+
+  function withoutFields(box) {
+    const clone = box.cloneNode(true);
+    clone.querySelectorAll("input,select,textarea,option,button,style,script," + RICH_SEL).forEach((n) => n.remove());
+    return clone;
+  }
+
+  /** Texto em volta do campo: título da seção, explicação, exemplo. */
+  function contextFor(el) {
+    let best = "";
+    for (let box = el.parentElement, i = 0; i < 6 && box && box !== el.ownerDocument.body; i++, box = box.parentElement) {
+      const t = textOf(withoutFields(box));
+      if (t.length > 600) break;
+      best = t;
+    }
+    return best;
+  }
+
+  /** O que um campo de arquivo pede: "resume", "specs" (configuração do computador) ou "other". "" quando o texto não diz. */
+  function fileKind(el) {
+    const t = normalize(fileLabel(el) + " " + (el.name || "") + " " + (el.id || ""));
+    if (/\b(curriculo|curriculum|cv|resume|hoja de vida)\b/.test(t)) return "resume";
+    if (/\b(speed ?test|velocidade|internet|speed)\b/.test(t)) return "other";
+    if (/\b(computer|computador|computadora|pc|laptop|notebook|desktop|hardware|machine|maquina|system|sistema|device|equipamento|equipo)\b/.test(t) && /\b(spec|specs|specification|specifications|especificac\w*|especificacion\w*|configurac\w*|configuration)\b/.test(t)) return "specs";
+    if (/\b(screenshot|print|captura|photo|foto|picture|image|imagem|certifica\w*|diploma|transcript|historico|portfolio|cover|carta|cpf|passport|passaporte|video|audio|recording)\b/.test(t)) return "other";
+    return "";
+  }
+
   /** Descobre o rótulo de um campo pelos meios comuns em sites de vagas. */
   function labelFor(el) {
     const doc = el.ownerDocument;
@@ -117,7 +158,7 @@
         fields.push({ key: "radio:" + name, label: groupLabel(el), type: "radio", options, required: el.required, filled: group.some((r) => r.checked) });
         return;
       }
-      const f = { key: keyOf(el), label: labelFor(el), type, required: !!el.required || el.getAttribute("aria-required") === "true", filled: false };
+      const f = { key: keyOf(el), label: type === "file" ? fileLabel(el) : labelFor(el), type, required: !!el.required || el.getAttribute("aria-required") === "true", filled: false };
       if (type === "select") {
         f.options = Array.from(el.options).map((o) => o.text.trim()).filter(Boolean);
         f.filled = el.selectedIndex > 0 && !/^(selecione|select|seleccione|escolha|choose)/i.test(el.options[el.selectedIndex].text.trim());
@@ -127,6 +168,8 @@
         if (group && group !== f.label) f.group = group;
       } else if (type === "file") {
         f.filled = !!(el.files && el.files.length);
+        f.kind = fileKind(el);
+        if (!f.required) f.required = /\*/.test(f.label);
       } else {
         f.filled = textValue(el).length > 0;
         f.hint = hintFor(el, f.label);
@@ -304,7 +347,7 @@
           group[i].click();
           if (!group[i].checked) group[i].checked = true;
           group[i].dispatchEvent(new doc.defaultView.Event("change", { bubbles: true }));
-          mark(group[i], true);
+          mark(group[i], byAi.has(f.key) ? "ai" : true);
           filled++;
         } else {
           mark(group[0], false);
@@ -319,7 +362,7 @@
         if (i >= 0) {
           el.selectedIndex = i;
           el.dispatchEvent(new doc.defaultView.Event("change", { bubbles: true }));
-          mark(el, true);
+          mark(el, byAi.has(f.key) ? "ai" : true);
           filled++;
         } else {
           mark(el, false);
@@ -327,7 +370,7 @@
         }
       } else if (f.type === "checkbox") {
         if (/^(sim|yes|si|true|1)/i.test(normalize(value)) && !el.checked) el.click();
-        mark(el, true);
+        mark(el, byAi.has(f.key) ? "ai" : true);
         filled++;
       } else {
         writeText(el, value);
@@ -339,18 +382,20 @@
     return { filled, missing, written };
   }
 
-  /** Anexa o currículo nos campos de arquivo (o que fala de currículo, ou o único que existir). */
-  function attachFile(doc, file) {
+  /** Anexa o arquivo nos campos que pedem esse tipo. O currículo também vai no único campo, se nada disser que é outra coisa.
+   *  Não repete num site que já mostra o nome do arquivo (alguns esvaziam o campo depois de receber). */
+  function attachFile(doc, file, kind = "resume") {
     const inputs = Array.from(doc.querySelectorAll("input[type=file]")).filter((i) => !(i.files && i.files.length));
     if (!inputs.length) return 0;
-    const re = /curr[ií]culo|\bcv\b|resume|r[ée]sum[ée]|hoja de vida/i;
-    const targets = inputs.length === 1 ? inputs : inputs.filter((i) => re.test(labelFor(i) + " " + (i.name || "") + " " + (i.accept || "")));
+    const all = doc.querySelectorAll("input[type=file]").length;
+    const targets = inputs.filter((i) => (fileKind(i) === kind || (kind === "resume" && all === 1 && !fileKind(i))) && !(i.dataset.tenetSent && textOf(doc.body).includes(file.name.slice(0, 8))));
     let n = 0;
     targets.forEach((input) => {
       try {
         const dt = new doc.defaultView.DataTransfer();
         dt.items.add(file);
         input.files = dt.files;
+        input.dataset.tenetSent = "1";
         input.dispatchEvent(new doc.defaultView.Event("input", { bubbles: true }));
         input.dispatchEvent(new doc.defaultView.Event("change", { bubbles: true }));
         n++;
@@ -377,7 +422,7 @@
     return SUCCESS_RE.test(textOf(doc.body).slice(0, 20000));
   }
 
-  const api = { normalize, extractFields, fillFields, attachFile, findSubmitButtons, looksSubmitted, elementOf, replaceText, recheck, markDone, readText, labelFor, bestOption };
+  const api = { normalize, extractFields, fillFields, attachFile, findSubmitButtons, looksSubmitted, elementOf, replaceText, recheck, markDone, readText, labelFor, contextFor, fileKind, bestOption };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.TenetCore = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

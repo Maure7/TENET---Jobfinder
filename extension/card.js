@@ -65,6 +65,8 @@ footer{padding:11px 15px 15px;display:flex;flex-direction:column;gap:8px}
 .b.t{min-height:34px;font-size:13px;background:none;border-color:transparent;color:var(--muted)}
 .b.t:hover{color:var(--fg);background:var(--soft)}
 .b[disabled],.ic[disabled]{opacity:.5;pointer-events:none}
+.b.s{min-height:46px;font-size:15px}
+.go small{display:block;margin-top:2px;font-size:12.5px;line-height:1.35;color:var(--muted)}
 .min{width:auto;max-width:270px}
 .min .body,.min footer,.min .step{display:none}
 @media (prefers-reduced-motion:reduce){*,.cat g,header:hover .cat svg{animation:none!important;transition:none!important}}`;
@@ -186,7 +188,7 @@ footer{padding:11px 15px 15px;display:flex;flex-direction:column;gap:8px}
     if (!items.length) return null;
     const ul = el("ul");
     for (const it of items) {
-      const li = el("li", "g2 " + cls, button("go", "Ir até esta pergunta", it.go, el("span", "", it.label)));
+      const li = el("li", "g2 " + cls, button("go", "Ir até esta pergunta", it.go, el("span", "", it.label), it.note ? el("small", "", it.note) : null));
       if (it.redo) {
         const b = button("ic g2", "Escrever outra versão", it.redo, icon("redo", it.working));
         b.disabled = state.busy;
@@ -229,8 +231,8 @@ footer{padding:11px 15px 15px;display:flex;flex-direction:column;gap:8px}
         b.disabled = !!s.busy;
         return b;
       })) : null;
-    const actions = [row(s.main, ""), row(s.more, "t")].filter(Boolean);
-    const body = el("div", "body", msg, list("Falta você responder", s.missing, "miss"), list("Escrito pela IA, confira", s.review, ""));
+    const actions = [row(s.smart || [], "s"), row(s.main, ""), row(s.more, "t")].filter(Boolean);
+    const body = el("div", "body", msg, list("Falta você responder", s.missing, "miss"), list("Feito pela IA, confira", s.review, ""));
     card.replaceChildren(...[header, step, body, el("footer", "", ...actions)].filter(Boolean));
     body.scrollTop = scroll;
     place();

@@ -3,6 +3,7 @@ import { answerFields, type FieldFacts } from "../ai/tasks";
 import type { Exec } from "../ai/claude";
 import { loadProfile, type Profile } from "../profile";
 import { getPrefs } from "../prefs";
+import { readSpecs } from "../specs";
 import { formatSalaryAsk } from "../rules/salary";
 import { fieldKey, isOpenQuestion, mapField, pickOption, type FormField } from "./mapper";
 
@@ -14,6 +15,8 @@ export interface FormAnswer {
 }
 
 const MAX_AI_FIELDS = 30;
+/** Aceitar termos é decisão do usuário: o Completar inteligente não marca por ele. */
+const CONSENT_RE = /\b(termos?|terms|privacy|privacidade|consent\w*|lgpd|gdpr|concordo|aceito|i agree|i accept|acepto|declaro|certify|autorizo)\b/;
 const defaultAsk = () => formatSalaryAsk({ amount: getPrefs().salario.padrao, currency: "BRL", note: "" });
 
 function facts(job: Job | null, profile: Profile, salaryAsk: string): FieldFacts {
@@ -37,7 +40,7 @@ const clip = (s: string, max?: number) => {
 };
 
 /** Responde os campos de um formulário: regras locais → respostas já dadas → IA (só o que sobrar). */
-export async function answerForm(jobId: number | null, fields: FormField[], exec?: Exec): Promise<{ answers: FormAnswer[]; unanswered: string[]; aiError: string | null }> {
+export async function answerForm(jobId: number | null, fields: FormField[], exec?: Exec, smart?: { page: string }): Promise<{ answers: FormAnswer[]; unanswered: string[]; notes: Record<string, string>; aiError: string | null }> {
   const profile = loadProfile();
   const job = jobId ? getJob(jobId) : null;
   const salaryAsk = job?.salaryAsk ? (JSON.parse(job.salaryAsk).text as string) : defaultAsk();
@@ -46,9 +49,14 @@ export async function answerForm(jobId: number | null, fields: FormField[], exec
 
   const answers: FormAnswer[] = [];
   const pending: FormField[] = [];
+  const notes: Record<string, string> = {}; // o que falta o usuário informar
   let aiError: string | null = null;
   for (const f of fields) {
     if (f.type === "file" || f.type === "hidden" || f.type === "submit") continue;
+    if (smart && f.type === "checkbox" && CONSENT_RE.test(normalize(`${f.label} ${f.group ?? ""}`))) {
+      notes[f.key] = "Leia e marque você, se concordar.";
+      continue;
+    }
     if (!f.avoid) {
       const local = mapField(f, ctx);
       if (local != null && local !== "") {
@@ -66,14 +74,19 @@ export async function answerForm(jobId: number | null, fields: FormField[], exec
   }
 
   if (pending.length) {
-    const ask = pending.slice(0, MAX_AI_FIELDS).map(({ key, label, type, options, group, hint, maxLength, avoid }) => ({ key, label, type, options, group, hint, maxLength, avoid }));
-    const r = await answerFields(job, ask, profile, facts(job, profile, salaryAsk), ownAnswers(pending.map(fieldKey)), exec);
+    const ask = pending.slice(0, MAX_AI_FIELDS).map(({ key, label, type, options, group, hint, maxLength, context, avoid }) => ({ key, label, type, options, group, hint, maxLength, context: smart ? context : undefined, avoid }));
+    const r = await answerFields(job, ask, profile, { ...facts(job, profile, salaryAsk), ...(smart ? { computador: readSpecs() } : {}) }, ownAnswers(pending.map(fieldKey)), exec, smart);
     if (!r.ok) aiError = r.error;
     else {
       for (const a of r.data) {
         const f = pending.find((x) => x.key === a.key);
-        if (!f || a.value == null || a.value.trim() === "") continue;
-        const open = isOpenQuestion(f) || f.type === "textarea";
+        if (!f) continue;
+        if (a.value == null || a.value.trim() === "") {
+          if (a.falta) notes[f.key] = a.falta.slice(0, 200);
+          continue;
+        }
+        // No Completar inteligente tudo passa pela leitura do usuário, e nada vira resposta pronta para outras vagas.
+        const open = !!smart || isOpenQuestion(f) || f.type === "textarea";
         const text = f.type === "textarea" ? a.value.trim() : a.value.trim().replace(/\s*\n+\s*/g, " ");
         const value = f.options?.length ? pickOption(text, f.options) ?? text : clip(text, f.maxLength);
         answers.push({ key: f.key, value, source: "ia", open });
@@ -84,7 +97,7 @@ export async function answerForm(jobId: number | null, fields: FormField[], exec
 
   const answered = new Set(answers.map((a) => a.key));
   const unanswered = fields.filter((f) => f.type !== "file" && f.type !== "hidden" && !answered.has(f.key)).map((f) => f.label || f.key);
-  return { answers, unanswered, aiError };
+  return { answers, unanswered, notes, aiError };
 }
 
 /** Números de documento, cartão ou telefone nunca viram exemplo para a IA. */

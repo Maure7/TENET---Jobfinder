@@ -86,4 +86,22 @@ describe("extension core", () => {
     expect(b.style.outline).toContain("dashed");
     expect(core.readText(doc, f[0].key)).toBe("texto");
   });
+
+  it("tells apart the resume and a screenshot of the computer specs, even behind a Browse button", () => {
+    const doc = setup(`
+      <div><div><span>Resume *</span></div><div><label for="a">Browse</label><input type="file" id="a"></div></div>
+      <div><div><span>Please attach a screenshot of your computer specifications *</span></div><div><label for="b">Browse</label><input type="file" id="b"></div></div>
+      <div><div><span>Internet speed test screenshot</span></div><div><input type="file" id="c"></div></div>`);
+    const f = core.extractFields(doc);
+    expect(f.map((x: { kind: string }) => x.kind)).toEqual(["resume", "specs", "other"]);
+    expect(f[1].label).toContain("computer specifications");
+    expect(f.map((x: { required: boolean }) => x.required)).toEqual([true, true, false]);
+  });
+
+  it("only treats a lone file field as the resume when nothing says otherwise", () => {
+    const kind = (html: string) => core.fileKind(setup(html).querySelector("input"));
+    expect(kind(`<div>Anexar arquivo<input type="file"></div>`)).toBe("");
+    expect(kind(`<div>Print das especificações do seu computador<input type="file"></div>`)).toBe("specs");
+    expect(kind(`<div>Carta de apresentação<input type="file"></div>`)).toBe("other");
+  });
 });

@@ -111,14 +111,14 @@ async function finish(jobId, outcome) {
   return Q.summary(after);
 }
 
-async function pdfAsBase64(jobId) {
-  const res = await fetch(`${SERVER}/api/jobs/${jobId}/pdf`, { headers: { "X-Tenet": "1" } });
+async function fileAsBase64(path) {
+  const res = await fetch(SERVER + path, { headers: { "X-Tenet": "1" } });
   if (!res.ok) return null;
-  const name = decodeURIComponent((res.headers.get("Content-Disposition") || "").match(/filename\*=UTF-8''([^;]+)/)?.[1] || "Curriculo.pdf");
+  const name = decodeURIComponent((res.headers.get("Content-Disposition") || "").match(/filename\*=UTF-8''([^;]+)/)?.[1] || "arquivo");
   const buf = new Uint8Array(await res.arrayBuffer());
   let bin = "";
   for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-  return { name, base64: btoa(bin) };
+  return { name, type: res.headers.get("Content-Type"), base64: btoa(bin) };
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -161,11 +161,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return { jobId: t.jobId, info, inherited: !!t.inherited, first: !t.seen, seq: seq?.current?.id === t.jobId ? seq : null };
       }
       case "answers":
-        return api("/api/ext/answers", { jobId: msg.jobId ?? null, url: msg.url, fields: msg.fields });
+        return api("/api/ext/answers", { jobId: msg.jobId ?? null, url: msg.url, fields: msg.fields, smart: msg.smart });
       case "learn":
         return api("/api/ext/learn", { field: msg.field, value: msg.value });
       case "pdf":
-        return msg.jobId ? pdfAsBase64(msg.jobId) : null;
+        return msg.jobId ? fileAsBase64(`/api/jobs/${msg.jobId}/pdf`) : null;
+      case "specs":
+        return fileAsBase64("/api/ext/specs");
       case "applied":
         if (msg.jobId) await api("/api/ext/applied", { jobId: msg.jobId, url: msg.url });
         return { ok: true, seq: msg.jobId ? await finish(msg.jobId, "sent") : null };

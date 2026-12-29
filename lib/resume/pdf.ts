@@ -38,6 +38,17 @@ export async function renderPdf(html: string, outPath: string): Promise<string> 
  * Abre uma página pública no Chrome (sem login, perfil vazio) e devolve o que está escrito nela.
  * Para sites montados por JavaScript ou com certificado incompleto, que o fetch do Node não lê.
  */
+/** Print de uma página HTML, na altura do conteúdo. */
+export async function renderPng(html: string, width = 860): Promise<Buffer> {
+  const page = await (await browser()).newPage({ viewport: { width, height: 300 }, deviceScaleFactor: 2 });
+  try {
+    await page.setContent(html, { waitUntil: "load" });
+    return await page.screenshot({ fullPage: true });
+  } finally {
+    await page.close();
+  }
+}
+
 export interface PageLink {
   text: string;
   href: string;

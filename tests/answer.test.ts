@@ -56,4 +56,23 @@ describe("answerForm", () => {
     await answerForm(null, [short], a.exec);
     expect(a.inputs[1].respostas_dele[0].resposta).toBe("No.");
   });
+
+  it("smart mode sends the page and the computer, asks for review, and never accepts terms or caches", async () => {
+    let input: Record<string, unknown> = {};
+    const exec: Exec = async (_a, stdin) => {
+      input = JSON.parse(stdin);
+      return { code: 0, stderr: "", stdout: JSON.stringify({ structured_output: { answers: [{ key: "os", value: "Linux", falta: null }, { key: "net", value: null, falta: "Informe a velocidade da sua internet." }] } }) };
+    };
+    const fields = [
+      { key: "os", label: "Main machine", type: "text", context: "What do you run at home?" },
+      { key: "net", label: "Download rate", type: "text" },
+      { key: "t", label: "I agree to the terms", type: "checkbox" },
+    ];
+    const r = await answerForm(null, fields, exec, { page: "Remote role" });
+    expect(r.answers).toEqual([{ key: "os", value: "Linux", source: "ia", open: true }]);
+    expect(Object.keys(r.notes).sort()).toEqual(["net", "t"]);
+    expect(input).toMatchObject({ pagina: "Remote role", campos: [{ key: "os", context: "What do you run at home?" }, { key: "net" }] });
+    expect((input as { fatos: { computador: { memoria: string } } }).fatos.computador.memoria).toContain("GB");
+    expect((await answerForm(null, [fields[0]], ai("BSD").exec)).answers[0].source).toBe("ia");
+  });
 });

@@ -1,3 +1,4 @@
+import type { Specs } from "../specs";
 import type { Area, Job, Lang } from "../db/repo";
 import { profileForAi, type Profile } from "../profile";
 import type { AiResult, Exec } from "./claude";
@@ -160,6 +161,7 @@ export interface FieldQuestion {
   group?: string;
   hint?: string;
   maxLength?: number;
+  context?: string;
   avoid?: string;
 }
 
@@ -171,6 +173,14 @@ export interface FieldFacts {
   /** Situação real das candidaturas, para "você participa de outros processos?". */
   processos: { enviadas: number; em_analise: number; teste: number; entrevista: number; oferta: number };
   onde_achou_a_vaga: string | null;
+  /** Só no Completar inteligente. */
+  computador?: Specs;
+}
+
+export interface FieldAnswer {
+  key: string;
+  value: string | null;
+  falta?: string | null;
 }
 
 const ANSWERS_SCHEMA = {
@@ -180,6 +190,25 @@ const ANSWERS_SCHEMA = {
   },
   required: ["answers"],
 };
+const SMART_SCHEMA = {
+  type: "object",
+  properties: {
+    answers: {
+      type: "array",
+      items: { type: "object", properties: { key: { type: "string" }, value: { type: ["string", "null"] }, falta: { type: ["string", "null"] } }, required: ["key", "value", "falta"] },
+    },
+  },
+  required: ["answers"],
+};
+
+/** Regras extras do botão Completar inteligente: perguntas fora do comum, que o preenchimento normal deixou vazias. */
+const SMART_RULES = `
+Estas perguntas são fora do comum e ficaram sem resposta no preenchimento normal:
+- Use "context" (texto em volta do campo) e "pagina" para entender o que é pedido, mesmo com rótulo vago.
+- Preferência, situação hipotética, teste curto ou opinião sobre trabalho: escolha a resposta mais coerente com o perfil dele e responda. Ele revisa antes de enviar.
+- Perguntas sobre o computador dele: use "fatos.computador". Velocidade de internet, webcam, fone e segundo monitor não estão ali: devolva null.
+- Pergunta com um fato que você não tem (documento, data, nome, sim ou não sobre a vida dele): "value" null e "falta" com uma frase curta, em português, dizendo o que ele precisa informar. Com "value" preenchido, "falta" é null.
+- Desafio que pede para não usar IA, ou para provar que é uma pessoa: "value" null e explique em "falta".`;
 
 export async function answerFields(
   job: Job | null,
@@ -188,7 +217,8 @@ export async function answerFields(
   facts: FieldFacts,
   examples: { pergunta: string; resposta: string }[] = [],
   exec?: Exec,
-): Promise<AiResult<{ key: string; value: string | null }[]>> {
+  smart?: { page: string },
+): Promise<AiResult<FieldAnswer[]>> {
   const system = `Você é o candidato respondendo o formulário de uma vaga. Leia cada pergunta inteira, entenda o que o recrutador quer saber e responda EXATAMENTE isso, em primeira pessoa.
 
 Como responder:
@@ -214,9 +244,9 @@ Jeito dele de escrever:
 """${voiceModel(profile)}"""${fullCompanyNames(profile)}
 - Copie deste texto o tom simples, direto e concreto, não o formato nem as frases.${examples.length ? '\n- "respostas_dele" são textos que ele mesmo escreveu ou corrigiu: siga esse vocabulário, tamanho e tom. Se uma delas responde a mesma pergunta, adapte-a a esta vaga.' : ""}
 - Frases curtas, palavras do dia a dia. Sem exclamação, sem lista de adjetivos, sem elogio exagerado à empresa. Proibido: "apaixonado por", "sinergia", "agregar valor", "passionate", "thrilled", "excited", "leverage", "fast-paced", "aligns perfectly".
-${STYLE}`;
-  const input = JSON.stringify({ perfil: profileForAi(profile), fatos: facts, respostas_dele: examples, vaga: job ? jobBrief(job, 3000) : null, campos: fields });
-  const r = await runAi<{ answers: { key: string; value: string | null }[] }>({ task: "fields", system, input, schema: ANSWERS_SCHEMA, tier: "write", exec });
+${smart ? SMART_RULES : ""}${STYLE}`;
+  const input = JSON.stringify({ perfil: profileForAi(profile), fatos: facts, respostas_dele: examples, vaga: job ? jobBrief(job, 3000) : null, pagina: smart?.page, campos: fields });
+  const r = await runAi<{ answers: FieldAnswer[] }>({ task: "fields", system, input, schema: smart ? SMART_SCHEMA : ANSWERS_SCHEMA, tier: "write", exec });
   return r.ok ? { ok: true, data: r.data.answers } : r;
 }
 

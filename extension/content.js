@@ -58,7 +58,7 @@
     const more = [];
     if (!applied) {
       main.push({ label: inherited && !asked.size ? "Preencher esta página" : "Preencher de novo", tip: "Preenche os campos que ainda estão vazios", icon: "wand", run: () => fillNow(true), busy });
-      if (jobId) main.push({ label: "Já enviei", tip: "Marca esta vaga como enviada no painel", icon: "check", primary: true, run: () => markApplied("manual") });
+      if (jobId) main.push({ label: "Já enviei", tip: "Marca esta vaga como enviada no painel", icon: "check", run: () => markApplied("manual") });
       if (seq) more.push({ label: "Pular", tip: "Deixa esta vaga na fila e abre a próxima", run: skip });
     }
     if (seq && seq.state === "running") {
@@ -68,11 +68,12 @@
     TenetCard.render({
       title: info ? info.title : "TENET",
       subtitle: info ? info.company : "Preenchimento de formulário",
+      smart: applied ? [] : [{ label: "Completar inteligente", tip: "A IA lê as perguntas diferentes desta página, responde por você e anexa o que souber. Você confere antes de enviar", icon: "wand", primary: true, run: () => fillNow(true, true) }],
       step: seq ? { pos: seq.pos, total: seq.total } : null,
       text: last.text,
       tone: last.tone,
       busy,
-      review: applied ? [] : review.map((f) => ({ ...f, go: () => goTo(f.key), redo: () => rewrite(f) })),
+      review: applied ? [] : review.map((f) => ({ ...f, go: () => goTo(f.key), redo: ["text", "textarea"].includes(known.get(f.key)?.type) ? () => rewrite(f) : null })),
       missing: applied ? [] : missing.map((f) => ({ ...f, go: () => goTo(f.key) })),
       main,
       more,
@@ -82,7 +83,10 @@
   function goTo(key) {
     const el = core.elementOf(document, key);
     if (!el) return;
-    el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    // O campo de arquivo costuma ficar escondido atrás de um botão: rola até o bloco visível.
+    let seen = el;
+    while (seen.parentElement && !seen.getClientRects().length) seen = seen.parentElement;
+    seen.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
     el.focus({ preventScroll: true });
   }
 
@@ -162,14 +166,17 @@
   }
 
   async function loadPdf() {
-    if (pdfFile || !jobId) return pdfFile;
-    const r = await send({ type: "pdf", jobId });
+    if (!pdfFile && jobId) pdfFile = await download({ type: "pdf", jobId });
+    return pdfFile;
+  }
+
+  async function download(msg) {
+    const r = await send(msg);
     if (!r || !r.base64) return null;
     const bin = atob(r.base64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    pdfFile = new File([bytes], r.name, { type: "application/pdf" });
-    return pdfFile;
+    return new File([bytes], r.name, { type: r.type });
   }
 
   /** Abre o formulário em sites conhecidos (Gupy: Candidatar-se). Isso não envia nada. */
@@ -188,7 +195,8 @@
 
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-  async function fillNow(force) {
+  /** smart: botão Completar inteligente. A IA recebe o texto da página, tudo o que ela responde vai para conferência e os anexos pedidos são tratados. */
+  async function fillNow(force, smart) {
     if (busy || applied) return;
     const id = (f) => `${f.key}|${f.label}`;
     const fields = core.extractFields(document).filter((f) => !f.filled && (force || !asked.has(id(f))));
@@ -198,17 +206,21 @@
       if (force) banner("Não achei campos vazios nesta página.", "ok");
       return;
     }
+    if (smart) fillable.forEach((f) => {
+      const el = core.elementOf(document, f.key);
+      if (el) f.context = core.contextFor(el);
+    });
     fields.forEach((f) => {
       asked.add(id(f));
       known.set(f.key, f);
     });
     busy = true;
     try {
-      banner(`Lendo ${fillable.length} ${fillable.length === 1 ? "campo" : "campos"} e escrevendo as respostas…`, "ok");
+      banner(smart ? "Lendo a página e pensando nas respostas. Pode levar até um minuto…" : `Lendo ${fillable.length} ${fillable.length === 1 ? "campo" : "campos"} e escrevendo as respostas…`, "ok");
       let filled = 0;
       let problem = "";
       if (fillable.length) {
-        const r = await send({ type: "answers", jobId, url: location.href, fields: fillable });
+        const r = await send({ type: "answers", jobId, url: location.href, fields: fillable, smart: smart ? { page: (document.body.innerText || "").slice(0, 4000) } : undefined });
         if (r && r.answers) {
           const result = core.fillFields(document, r.answers);
           const erased = new Set(await core.recheck(document, result.written, wait));
@@ -216,11 +228,11 @@
           filled = result.filled - erased.size;
           const keys = new Set(fillable.map((f) => f.key));
           const now = result.missing.concat(result.written.filter((w) => erased.has(w.key)));
-          missing = missing.filter((m) => !keys.has(m.key) && core.elementOf(document, m.key)).concat(now.map(({ key, label }) => ({ key, label })));
+          missing = missing.filter((m) => !keys.has(m.key) && core.elementOf(document, m.key)).concat(now.map(({ key, label }) => ({ key, label, note: r.notes && r.notes[key] })));
           const open = new Set(r.answers.filter((a) => a.open).map((a) => a.key));
           review = review
             .filter((f) => !keys.has(f.key) && core.elementOf(document, f.key))
-            .concat(result.written.filter((w) => open.has(w.key) && !erased.has(w.key)).map(({ key, label }) => ({ key, label })));
+            .concat(fillable.filter((f) => open.has(f.key) && !now.some((m) => m.key === f.key)).map(({ key, label }) => ({ key, label })));
           if (r.aiError) problem = "A IA não respondeu agora. Clique em Preencher de novo.";
         } else problem = "O TENET não respondeu. Confira se o painel está ligado.";
       }
@@ -229,14 +241,38 @@
         const f = await loadPdf();
         if (f) attached = core.attachFile(document, f);
       }
+      const image = smart ? await attachOthers(files) : false;
       highlightSubmit();
       if (problem) return banner(problem, "warn");
-      const done = `${filled} ${filled === 1 ? "campo preenchido" : "campos preenchidos"}${attached ? " e currículo anexado" : ""}.`;
+      const done = `${filled} ${filled === 1 ? "campo preenchido" : "campos preenchidos"}${attached ? ", currículo anexado" : ""}${image ? ", imagem do computador anexada" : ""}.`;
       banner(`${done} ${missing.length ? "Complete o que falta, revise e envie." : "Revise e clique no botão com borda vermelha."}`, missing.length ? "warn" : "done");
     } finally {
       busy = false;
       draw();
     }
+  }
+
+  /** Anexos fora do comum: o print do computador o TENET faz; os outros ele avisa que faltam. */
+  async function attachOthers(files) {
+    let image = false;
+    const keys = new Set(files.map((f) => f.key));
+    missing = missing.filter((m) => !keys.has(m.key));
+    review = review.filter((m) => !keys.has(m.key));
+    for (const f of files) {
+      if (f.kind === "resume" || (!f.kind && !f.required)) continue;
+      const el = core.elementOf(document, f.key);
+      if (!el || el.dataset.tenetSent) continue;
+      if (f.kind === "specs") {
+        const png = await download({ type: "specs" });
+        if (png && core.attachFile(document, png, "specs") && el.dataset.tenetSent) {
+          image = true;
+          review.push({ key: f.key, label: "Imagem com a configuração deste computador", note: "Anexada. Se a empresa quiser a tela do próprio sistema, troque pelo seu print." });
+          continue;
+        }
+      }
+      if (f.required || f.kind) missing.push({ key: f.key, label: f.label, note: "Anexe você: não tenho esse arquivo." });
+    }
+    return image;
   }
 
   async function markApplied(how) {

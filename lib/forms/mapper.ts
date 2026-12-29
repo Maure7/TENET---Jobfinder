@@ -11,6 +11,7 @@ export interface FormField {
   group?: string; // pergunta do bloco, em caixas de marcar
   hint?: string; // instrução ao lado do campo ("até 100 palavras")
   maxLength?: number;
+  context?: string; // texto em volta do campo, no Completar inteligente
   avoid?: string; // resposta atual, quando o usuário pede outra versão
 }
 

@@ -14,6 +14,7 @@ TENET was built for early-career IT, development and office jobs, for people liv
 - **Filters and scores** each job against your profile, from 0 to 100, and tells you why.
 - **Writes** a one-page resume and a short introduction for each good match, using only facts from your profile.
 - **Suggests a salary** that fits the job: the advertised pay, or a lower figure for internships and apprenticeships.
+- **Smart complete** button for unusual questions: the AI reads the page, answers for you to review, and can attach an image of your computer specs when a form asks for it.
 - **Fills in** application forms through a Chrome extension, including open questions, and learns from your corrections.
 - **Tracks** each application and updates its stage when the company replies by email.
 - **Drafts** introduction emails to companies, saved in your Gmail drafts.
