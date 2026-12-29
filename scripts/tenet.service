@@ -1,0 +1,16 @@
+[Unit]
+Description=TENET - bot de vagas (painel em http://localhost:3777)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__TENET_DIR__
+ExecStart=/usr/bin/env npm run start
+Restart=on-failure
+RestartSec=20
+Environment=NODE_ENV=production
+Environment=PATH=%h/.local/bin:%h/.npm-global/bin:/usr/local/bin:/usr/bin:/bin
+
+[Install]
+WantedBy=default.target
