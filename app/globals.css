@@ -1,0 +1,357 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------ temas
+   data-mode = dark | light    data-accent = purple | red | blue | lime   */
+:root,
+[data-mode="dark"] {
+  --bg: #14121c;
+  --bg-2: #1b1826;
+  --fg: #eeeaf6;
+  --muted: #a39db4;
+  --faint: #6f6982;
+  --line: rgb(255 255 255 / 0.09);
+  --line-strong: rgb(255 255 255 / 0.16);
+  --glass: rgb(255 255 255 / 0.045);
+  --glass-strong: rgb(255 255 255 / 0.08);
+  --glass-hover: rgb(255 255 255 / 0.1);
+  --field: rgb(255 255 255 / 0.06);
+  --shadow: 0 18px 50px -24px rgb(0 0 0 / 0.75);
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --bad: #fb7185;
+  color-scheme: dark;
+}
+[data-mode="light"] {
+  --bg: #f2f1f7;
+  --bg-2: #e8e6f1;
+  --fg: #1b1826;
+  --muted: #5f5a70;
+  --faint: #8d88a0;
+  --line: rgb(27 24 38 / 0.09);
+  --line-strong: rgb(27 24 38 / 0.16);
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-strong: rgb(255 255 255 / 0.82);
+  --glass-hover: rgb(255 255 255 / 0.95);
+  --field: rgb(255 255 255 / 0.8);
+  --shadow: 0 18px 44px -26px rgb(40 30 80 / 0.35);
+  --ok: #15803d;
+  --warn: #b45309;
+  --bad: #be123c;
+  color-scheme: light;
+}
+
+:root,
+[data-accent="purple"] {
+  --a1: #a78bfa;
+  --a2: #6d28d9;
+  --a-fg: #ffffff;
+  --a-text: #b9a3ff;
+}
+[data-accent="red"] {
+  --a1: #ff5a6e;
+  --a2: #c81e4a;
+  --a-fg: #ffffff;
+  --a-text: #ff7d8d;
+}
+[data-accent="blue"] {
+  --a1: #5ea8ff;
+  --a2: #1d4ed8;
+  --a-fg: #ffffff;
+  --a-text: #7db8ff;
+}
+[data-accent="lime"] {
+  --a1: #d4f53c;
+  --a2: #5fa30f;
+  --a-fg: #18210a;
+  --a-text: #c5ec2e;
+}
+[data-mode="light"][data-accent="purple"] { --a-text: #6d28d9; }
+[data-mode="light"][data-accent="red"] { --a-text: #c81e4a; }
+[data-mode="light"][data-accent="blue"] { --a-text: #1d4ed8; }
+[data-mode="light"][data-accent="lime"] { --a-text: #4d8a06; }
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-a1: var(--a1);
+  --color-a2: var(--a2);
+  --color-a-fg: var(--a-fg);
+  --color-accent: var(--a-text);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), system-ui, sans-serif;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--a1) 45%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--a1);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ cantos G2 (squircle) */
+@utility g2 {
+  border-radius: var(--r, 20px);
+  @supports (corner-shape: squircle) {
+    corner-shape: squircle;
+    border-radius: calc(var(--r, 20px) * 1.7);
+  }
+}
+
+/* ------------------------------------------------------------------ superfícies */
+@utility glass {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: var(--shadow);
+}
+
+@utility panel {
+  --r: 24px;
+  @apply g2 glass;
+}
+
+@utility panel-hover {
+  transition: background 160ms ease, border-color 160ms ease, transform 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  &:hover {
+    background: var(--glass-hover);
+    border-color: color-mix(in oklab, var(--a1) 45%, var(--line));
+    transform: translateY(-3px);
+  }
+}
+
+@utility grad {
+  background: linear-gradient(135deg, var(--a1), var(--a2));
+  color: var(--a-fg);
+}
+
+@utility grad-text {
+  background: linear-gradient(120deg, var(--a1), var(--a2) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ------------------------------------------------------------------ botões */
+@utility btn {
+  --r: 14px;
+  @apply g2 inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 px-4 text-[15px] font-semibold whitespace-nowrap select-none;
+  transition: transform 140ms ease, box-shadow 160ms ease, background 160ms ease, border-color 160ms ease, opacity 160ms;
+  &:active {
+    transform: translateY(1px) scale(0.99);
+  }
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+  }
+  & svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+@utility btn-primary {
+  @apply btn grad;
+  box-shadow: 0 8px 22px -10px var(--a2);
+  &:hover:not(:disabled) {
+    box-shadow: 0 12px 30px -10px var(--a2);
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+  }
+}
+@utility btn-soft {
+  @apply btn;
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  &:hover:not(:disabled) {
+    background: var(--glass-hover);
+    border-color: color-mix(in oklab, var(--a1) 55%, var(--line));
+    transform: translateY(-1px);
+  }
+}
+@utility btn-ghost {
+  @apply btn;
+  color: var(--muted);
+  &:hover:not(:disabled) {
+    color: var(--fg);
+    background: var(--glass-strong);
+  }
+}
+@utility btn-danger {
+  @apply btn;
+  color: var(--bad);
+  border: 1px solid color-mix(in oklab, var(--bad) 35%, transparent);
+  &:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--bad) 12%, transparent);
+  }
+}
+@utility btn-sm {
+  --r: 11px;
+  height: 2.25rem;
+  padding-inline: 0.75rem;
+  font-size: 14px;
+  & svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@utility btn-icon {
+  width: 2.75rem;
+  padding-inline: 0;
+}
+
+/* ------------------------------------------------------------------ campos */
+@utility field {
+  --r: 13px;
+  @apply g2 h-11 w-full px-3.5 text-[15px] outline-none;
+  background: var(--field);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  transition: border-color 140ms, box-shadow 140ms;
+  &::placeholder {
+    color: var(--faint);
+  }
+  &:hover {
+    border-color: var(--line-strong);
+  }
+  &:focus {
+    border-color: var(--a1);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--a1) 22%, transparent);
+  }
+}
+select.field {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23999' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+}
+select.field option {
+  background: var(--bg-2);
+  color: var(--fg);
+}
+textarea.field {
+  height: auto;
+  padding-block: 0.75rem;
+  line-height: 1.55;
+}
+
+@utility chip {
+  @apply inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium whitespace-nowrap;
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  & svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@utility font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+/* ------------------------------------------------------------------ gato
+   Flutua devagar, corre quando o TENET trabalha e leva um susto quando você chega perto. */
+@keyframes cat-float {
+  50% { transform: translateY(-5px); }
+}
+@keyframes cat-shadow {
+  50% { transform: scaleX(0.75); opacity: 0.5; }
+}
+@keyframes cat-run {
+  0%, 100% { transform: translate(-10px, 0) rotate(-4deg); }
+  25% { transform: translate(0, -34px) rotate(-1deg); }
+  50% { transform: translate(10px, 0) rotate(4deg); }
+  75% { transform: translate(0, -14px) rotate(1deg); }
+}
+/* Agacha, salta de susto, treme no ar e cai. Unidades do viewBox (720). */
+@keyframes cat-startle {
+  0% { transform: none; }
+  12% { transform: translateY(10px) scale(1.07, 0.9); }
+  34% { transform: translateY(-88px) scale(0.95, 1.08); }
+  42% { transform: translateY(-92px) rotate(-5deg); }
+  50% { transform: translateY(-92px) rotate(5deg); }
+  58% { transform: translateY(-86px) rotate(-3deg); }
+  80% { transform: translateY(6px) scale(1.06, 0.92); }
+  100% { transform: none; }
+}
+@keyframes cat-startle-shadow {
+  34%, 58% { transform: scaleX(0.5); opacity: 0.35; }
+  80% { transform: scaleX(1.06); }
+}
+.cat { overflow: visible; }
+.cat-body, .cat-jump, .cat-shadow { transform-box: fill-box; transform-origin: 50% 100%; }
+.cat-shadow { transform-origin: center; }
+.cat-float .cat-body { animation: cat-float 3.2s ease-in-out infinite; }
+.cat-float .cat-shadow { animation: cat-shadow 3.2s ease-in-out infinite; }
+.cat-run .cat-body { animation: cat-run 0.62s linear infinite; }
+.cat-host:hover .cat-jump, .cat-poked .cat-jump { animation: cat-startle 0.72s cubic-bezier(0.3, 0.7, 0.3, 1); }
+.cat-host:hover .cat-shadow, .cat-poked .cat-shadow { animation: cat-startle-shadow 0.72s ease-out; }
+
+/* ------------------------------------------------------------------ ícones que reagem ao mouse
+   Cada ícone faz o gesto do que o botão faz. Vale para qualquer botão, link ou .ico-host. */
+@keyframes ico-fly { 45% { transform: translate(9px, -9px); opacity: 0; } 46% { transform: translate(-9px, 9px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes ico-turn { to { transform: rotate(1turn); } }
+@keyframes ico-gear { to { transform: rotate(90deg); } }
+@keyframes ico-hop { 30% { transform: translateY(2px) scale(1.08, 0.9); } 60% { transform: translateY(-5px); } }
+@keyframes ico-shake { 20%, 60% { transform: rotate(-12deg); } 40%, 80% { transform: rotate(12deg); } }
+@keyframes ico-pop { 40% { transform: scale(0.75); } 70% { transform: scale(1.22); } }
+@keyframes ico-out { 50% { transform: translate(3px, -3px); } }
+@keyframes ico-back { 50% { transform: translateX(-4px); } }
+@keyframes ico-next { 50% { transform: translateX(4px); } }
+@keyframes ico-up { 50% { transform: translateY(-4px); } }
+@keyframes ico-twinkle { 30% { transform: scale(0.7) rotate(-15deg); } 65% { transform: scale(1.2) rotate(12deg); } }
+:is(a, button, summary, label, .ico-host):hover:not(:disabled) .lucide { animation: var(--ico, ico-pop) 0.5s ease-in-out; }
+.lucide-send { --ico: ico-fly; }
+.lucide-refresh-cw, .lucide-globe { --ico: ico-turn; }
+.lucide-settings { --ico: ico-gear; }
+.lucide-house, .lucide-user-round, .lucide-building-2, .lucide-map-pin { --ico: ico-hop; }
+.lucide-mail, .lucide-briefcase, .lucide-bell { --ico: ico-shake; }
+.lucide-external-link, .lucide-arrow-up-right { --ico: ico-out; }
+.lucide-arrow-left { --ico: ico-back; }
+.lucide-play, .lucide-skip-forward, .lucide-log-out, .lucide-arrow-right { --ico: ico-next; }
+.lucide-upload { --ico: ico-up; }
+.lucide-sparkles, .lucide-sun, .lucide-moon, .lucide-puzzle { --ico: ico-twinkle; }
+.animate-spin.lucide { animation: ico-turn 1s linear infinite !important; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+.rise { animation: rise 0.28s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+  }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
