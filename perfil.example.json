@@ -1,0 +1,192 @@
+{
+  "_comentario": "Exemplo fictício. O TENET copia este arquivo para data/perfil.json na primeira vez. Troque tudo pelos seus dados: enquanto o nome ou o e-mail forem os do exemplo, a busca não roda. data/ nunca vai para o git.",
+  "pessoal": {
+    "nome_completo": "Ana Exemplo da Silva",
+    "data_nascimento": "2003-05-20",
+    "cpf": "000.000.000-00",
+    "rg": "0000000000",
+    "rg_orgao_emissor": null,
+    "estado_civil": "Solteiro(a)",
+    "nacionalidade": "Brasileira",
+    "genero": "Mulher cis",
+    "raca_cor": "Parda",
+    "pcd": false,
+    "cnh": "B"
+  },
+  "contato": {
+    "email": "ana@example.com",
+    "telefone": "+55 19 90000-0000",
+    "whatsapp": "+55 19 90000-0000",
+    "linkedin": "https://www.linkedin.com/in/ana-exemplo",
+    "github": "https://github.com/ana-exemplo"
+  },
+  "endereco": {
+    "logradouro": "Rua das Flores",
+    "numero": "100",
+    "complemento": null,
+    "bairro": "Centro",
+    "cidade": "Limeira",
+    "estado": "SP",
+    "cep": "13480-000",
+    "pais": "Brasil"
+  },
+  "disponibilidade": {
+    "inicio": "Imediato",
+    "horario_comercial": true,
+    "escalas_turnos_fim_de_semana": false,
+    "viagens": true,
+    "mudanca_de_cidade": true
+  },
+  "pretensao_salarial": {
+    "brasil_padrao_brl": 2000,
+    "outra_cidade_minimo_brl": 4000,
+    "estagio_brl": 1200,
+    "aprendiz_brl": 800,
+    "exterior_remoto_usd_mes": [
+      1200,
+      1500
+    ]
+  },
+  "idiomas": [
+    {
+      "idioma": "Português",
+      "nivel": "Nativo"
+    },
+    {
+      "idioma": "Inglês",
+      "nivel": "Intermediário"
+    },
+    {
+      "idioma": "Espanhol",
+      "nivel": "Básico"
+    }
+  ],
+  "formacao": [
+    {
+      "curso": "Análise e Desenvolvimento de Sistemas",
+      "instituicao": "Faculdade Exemplo",
+      "status": "Em curso",
+      "conclusao_prevista": "12/2027",
+      "semestre_atual": "4º semestre",
+      "traducoes": {
+        "en": "Systems Analysis and Development | Faculdade Exemplo | expected graduation: Dec 2027",
+        "es": "Análisis y Desarrollo de Sistemas | Faculdade Exemplo | egreso previsto: dic. 2027"
+      }
+    }
+  ],
+  "experiencias": [
+    {
+      "cargo": "Auxiliar de TI",
+      "empresa": "Acme Tecnologia S.A.",
+      "inicio": "2025-02",
+      "fim": null,
+      "area": "TI",
+      "atividades": [
+        "Atendimento a usuários e registro de chamados.",
+        "Instalação e configuração de computadores e programas."
+      ]
+    },
+    {
+      "cargo": "Assistente administrativo",
+      "empresa": "Loja Modelo",
+      "inicio": "2023-08",
+      "fim": "2024-12",
+      "area": "Escritorio",
+      "atividades": [
+        "Organização de documentos e planilhas.",
+        "Atendimento ao público."
+      ]
+    }
+  ],
+  "projetos": [
+    {
+      "nome": "Agenda Fácil",
+      "contexto": "Projeto da faculdade",
+      "url": "https://github.com/ana-exemplo/agenda",
+      "descricao": "Aplicativo web de agendamento.",
+      "destaques": [
+        "Front-end em React.",
+        "API em Node.js com PostgreSQL."
+      ]
+    },
+    {
+      "nome": "Mapa do Bairro",
+      "contexto": "Hackathon",
+      "descricao": "Mapa colaborativo de serviços do bairro.",
+      "destaques": [
+        "Construído em 48 horas por uma equipe de 4 pessoas."
+      ]
+    }
+  ],
+  "habilidades": {
+    "linguagens": [
+      "JavaScript",
+      "TypeScript",
+      "Python"
+    ],
+    "front_end": [
+      "React",
+      "HTML",
+      "CSS"
+    ],
+    "dados": [
+      "SQL",
+      "PostgreSQL"
+    ],
+    "suporte_tecnico": [
+      "Atendimento a usuários",
+      "Sistemas de chamados"
+    ],
+    "escritorio": [
+      "Word",
+      "Excel",
+      "PowerPoint"
+    ]
+  },
+  "cursos_certificados": [
+    {
+      "nome": "Lógica de Programação",
+      "instituicao": "Escola Exemplo",
+      "carga_horaria": "40 h",
+      "ano": 2024,
+      "traducoes": {
+        "en": "Programming Logic",
+        "es": "Lógica de Programación"
+      }
+    }
+  ],
+  "curriculos_base": {},
+  "regras_curriculo": {
+    "nunca_inventar": "Adaptar só reordena, destaca e reescreve o que está neste perfil."
+  },
+  "apresentacao": {
+    "modelo": "Me chamo Ana, estudo Análise e Desenvolvimento de Sistemas na Faculdade Exemplo. Trabalho com suporte de TI, atendendo usuários e resolvendo chamados, e nos projetos da faculdade construo sistemas web com React e Node.js. Hoje busco uma oportunidade para crescer na área e me candidato porque me interessei pela vaga e pela empresa.",
+    "focos": {
+      "suporte": "fale do atendimento a usuários e dos chamados na Acme Tecnologia S.A.",
+      "escritorio": "fale do apoio administrativo, do atendimento ao público e do pacote Office",
+      "desenvolvimento": "use o modelo quase igual e cite os projetos"
+    }
+  },
+  "busca": {
+    "casa": {
+      "nome": "Limeira",
+      "cidades": [
+        "Limeira"
+      ]
+    },
+    "regiao": {
+      "nome": "Campinas e região",
+      "cidades": [
+        "Campinas",
+        "Americana",
+        "Piracicaba",
+        "Sumaré"
+      ]
+    },
+    "paises_presencial": [],
+    "linkedin": [
+      "Campinas, São Paulo, Brasil"
+    ],
+    "foto_em": []
+  }
+}
